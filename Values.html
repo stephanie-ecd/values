@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personal Values Assessment</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="/_sdk/element_sdk.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&amp;family=Source+Sans+3:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+.font-display { font-family: 'Playfair Display', Georgia, serif; }
+.font-body { font-family: 'Source Sans 3', system-ui, sans-serif; }
+
+@keyframes fadeIn {
+from { opacity: 0; transform: translateY(20px); }
+to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideIn {
+from { opacity: 0; transform: scale(0.95); }
+to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pulse {
+0%, 100% { transform: scale(1); }
+50% { transform: scale(1.02); }
+}
+
+.animate-fade-in {
+animation: fadeIn 0.6s ease-out forwards;
+}
+
+.animate-slide-in {
+animation: slideIn 0.4s ease-out forwards;
+}
+
+.value-card {
+transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.value-card:hover {
+transform: translateY(-4px);
+box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.15);
+}
+
+.value-card.selected {
+animation: pulse 0.3s ease-out;
+}
+
+.progress-bar {
+transition: width 0.5s ease-out;
+}
+
+.slider-thumb::-webkit-slider-thumb {
+-webkit-appearance: none;
+appearance: none;
+width: 28px;
+height: 28px;
+border-radius: 50%;
+background: linear-gradient(135deg, #6366f1, #8b5cf6);
+cursor: pointer;
+box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+transition: transform 0.2s ease;
+}
+
+.slider-thumb::-webkit-slider-thumb:hover {
+transform: scale(1.1);
+}
+
+.slider-thumb::-moz-range-thumb {
+width: 28px;
+height: 28px;
+border-radius: 50%;
+background: linear-gradient(135deg, #6366f1, #8b5cf6);
+cursor: pointer;
+border: none;
+box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+}
+
+.checkmark {
+stroke-dasharray: 50;
+stroke-dashoffset: 50;
+transition: stroke-dashoffset 0.3s ease;
+}
+
+.checkbox-selected .checkmark {
+stroke-dashoffset: 0;
+}
+</style>
+<style>body { box-sizing: border-box; }</style>
+<script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+</head>
+<body class="h-full font-body bg-slate-50 text-slate-800 overflow-auto">
+<div id="app" class="w-full h-full"></div>
+<script>
+const defaultConfig = {
+main_title: 'Personal Values Assessment',
+round1_title: 'Value Face-Off',
+round2_title: 'Rank Your Values',
+round3_title: 'Narrow it Down',
+round4_title: 'Your Core Values',
+background_color: '#f8fafc',
+surface_color: '#ffffff',
+text_color: '#1e293b',
+primary_action: '#6366f1',
+secondary_action: '#8b5cf6',
+font_family: 'Playfair Display',
+font_size: 16
+};
+
+const valuesData = [
+{ name: 'Achievement', description: 'Accomplishing meaningful goals and reaching your full potential' },
+{ name: 'Adventure', description: 'Seeking new experiences and embracing the unknown' },
+{ name: 'Beauty', description: 'Appreciating and creating aesthetic excellence in life' },
+{ name: 'Community', description: 'Building connections and belonging to something greater' },
+{ name: 'Commitment', description: 'Staying dedicated and following through on promises' },
+{ name: 'Compassion', description: 'Showing kindness and understanding toward others\' struggles' },
+{ name: 'Courage', description: 'Facing fears and standing up for what you believe in' },
+{ name: 'Creativity', description: 'Expressing yourself through original ideas and innovation' },
+{ name: 'Discipline', description: 'Maintaining self-control and consistency in actions' },
+{ name: 'Education', description: 'Pursuing knowledge and continuous learning' },
+{ name: 'Excellence', description: 'Striving for the highest quality in everything you do' },
+{ name: 'Faith', description: 'Trusting in something greater than yourself' },
+{ name: 'Family', description: 'Prioritizing loved ones and nurturing close relationships' },
+{ name: 'Freedom', description: 'Living authentically without unnecessary constraints' },
+{ name: 'Generosity', description: 'Giving freely of your time, resources, and spirit' },
+{ name: 'Growth', description: 'Continuously evolving and becoming a better version of yourself' },
+{ name: 'Health & Fitness', description: 'Taking care of your physical and mental wellbeing' },
+{ name: 'Humility', description: 'Staying grounded and open to learning from others' },
+{ name: 'Humor', description: 'Finding joy and lightness in life\'s moments' },
+{ name: 'Integrity', description: 'Being honest and true to your principles' },
+{ name: 'Leadership', description: 'Guiding and inspiring others toward a shared vision' },
+{ name: 'Loyalty', description: 'Standing by those you care about through thick and thin' },
+{ name: 'Ministry', description: 'Serving a higher purpose and spiritual calling' },
+{ name: 'Purpose', description: 'Living with intention and meaningful direction' },
+{ name: 'Security', description: 'Creating stability and safety for yourself and others' },
+{ name: 'Service', description: 'Dedicating yourself to helping and supporting others' },
+{ name: 'Wealth', description: 'Building financial abundance and prosperity' },
+{ name: 'Wisdom', description: 'Applying knowledge and experience with discernment' }
+];
+
+let state = {
+round: 0,
+values: [...valuesData],
+currentPair: [],
+round2Values: [],
+round2Index: 0,
+round2Ratings: {},
+round3Values: [],
+round3Selected: [],
+finalValues: []
+};
+
+function shuffleArray(array) {
+const arr = [...array];
+for (let i = arr.length - 1; i > 0; i--) {
+const j = Math.floor(Math.random() * (i + 1));
+[arr[i], arr[j]] = [arr[j], arr[i]];
+}
+return arr;
+}
+
+function startAssessment() {
+state = {
+round: 1,
+values: shuffleArray([...valuesData]),
+currentPair: [],
+round2Values: [],
+round2Index: 0,
+round2Ratings: {},
+round3Values: [],
+round3Selected: [],
+finalValues: []
+};
+getNextPair();
+render();
+}
+
+function getNextPair() {
+if (state.values.length >= 2) {
+state.currentPair = [state.values[0], state.values[1]];
+}
+}
+
+function selectValue(selectedIndex) {
+const selected = state.currentPair[selectedIndex];
+const removed = state.currentPair[1 - selectedIndex];
+
+state.values = state.values.filter(v => v.name !== selected.name && v.name !== removed.name);
+state.values.push(selected);
+
+if (state.values.length <= 14) {
+state.round2Values = [...state.values];
+state.round = 1.5;
+} else {
+getNextPair();
+}
+render();
+}
+
+function startRound2() {
+state.round = 2;
+state.round2Index = 0;
+state.round2Ratings = {};
+render();
+}
+
+function rateValue(rating) {
+const currentValue = state.round2Values[state.round2Index];
+state.round2Ratings[currentValue.name] = rating;
+
+if (state.round2Index < state.round2Values.length - 1) {
+state.round2Index++;
+} else {
+state.round3Values = state.round2Values.filter(v => state.round2Ratings[v.name] >= 8);
+if (state.round3Values.length < 4) {
+state.round3Values = state.round2Values
+.sort((a, b) => state.round2Ratings[b.name] - state.round2Ratings[a.name])
+.slice(0, Math.max(4, state.round3Values.length));
+}
+state.round = 2.5;
+}
+render();
+}
+
+function startRound3() {
+state.round = 3;
+state.round3Selected = [];
+render();
+}
+
+function toggleRound3Value(valueName) {
+if (state.round3Selected.includes(valueName)) {
+state.round3Selected = state.round3Selected.filter(v => v !== valueName);
+} else if (state.round3Selected.length < 8) {
+state.round3Selected.push(valueName);
+}
+render();
+}
+
+function finishRound3() {
+if (state.round3Selected.length >= 4 && state.round3Selected.length <= 8) {
+state.finalValues = state.round3Values.filter(v => state.round3Selected.includes(v.name));
+state.round = 4;
+render();
+}
+}
+
+function render() {
+const config = window.elementSdk?.config || defaultConfig;
+const app = document.getElementById('app');
+
+const bgColor = config.background_color || defaultConfig.background_color;
+const surfaceColor = config.surface_color || defaultConfig.surface_color;
+const textColor = config.text_color || defaultConfig.text_color;
+const primaryAction = config.primary_action || defaultConfig.primary_action;
+const secondaryAction = config.secondary_action || defaultConfig.secondary_action;
+const fontFamily = config.font_family || defaultConfig.font_family;
+const fontSize = config.font_size || defaultConfig.font_size;
+
+document.body.style.backgroundColor = bgColor;
+
+if (state.round === 0) {
+app.innerHTML = renderIntro(config, surfaceColor, textColor, primaryAction, secondaryAction, fontFamily, fontSize);
+} else if (state.round === 1) {
+app.innerHTML = renderRound1(config, surfaceColor, textColor, primaryAction, secondaryAction, fontFamily, fontSize);
+} else if (state.round === 1.5) {
+app.innerHTML = renderRound1End(config, surfaceColor, textColor, primaryAction, secondaryAction, fontFamily, fontSize);
+} else if (state.round === 2) {
+app.innerHTML = renderRound2(config, surfaceColor, textColor, primaryAction, secondaryAction, fontFamily, fontSize);
+} else if (state.round === 2.5) {
+app.innerHTML = renderRound2End(config, surfaceColor, textColor, primaryAction, secondaryAction, fontFamily, fontSize);
+} else if (state.round === 3) {
+app.innerHTML = renderRound3(config, surfaceColor, textColor, primaryAction, secondaryAction, fontFamily, fontSize);
+} else if (state.round === 4) {
+app.innerHTML = renderRound4(config, surfaceColor, textColor, primaryAction, secondaryAction, fontFamily, fontSize);
+}
+}
+
+function renderIntro(config, surfaceColor, textColor, primaryAction, secondaryAction, fontFamily, fontSize) {
+return `
+<div class="min-h-full w-full flex items-center justify-center p-6" style="background: linear-gradient(135deg, ${primaryAction}15, ${secondaryAction}15);">
+<div class="max-w-lg w-full text-center animate-fade-in" style="animation-delay: 0.1s;">
+<div class="mb-8">
+<div class="w-20 h-20 mx-auto mb-6 rounded-2xl flex items-center justify-center" style="background: linear-gradient(135deg, ${primaryAction}, ${secondaryAction});">
+<svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+</svg>
+</div>
+<h1 id="main-title" class="font-display font-bold mb-4" style="color: ${textColor}; font-size: ${fontSize * 2.5}px; font-family: ${fontFamily}, Georgia, serif;">${config.main_title || defaultConfig.main_title}</h1>
+<p class="text-lg leading-relaxed" style="color: ${textColor}cc; font-size: ${fontSize * 1.125}px;">Discover what truly matters to you through this reflective journey. In just a few minutes, you'll uncover the core values that guide your life.</p>
+</div>
+<button onclick="startAssessment()" class="px-8 py-4 rounded-xl text-white font-semibold text-lg transition-all hover:shadow-lg hover:-translate-y-1" style="background: linear-gradient(135deg, ${primaryAction}, ${secondaryAction}); font-size: ${fontSize * 1.125}px;">
+Begin Your Journey →
+</button>
+</div>
+</div>
+`;
+}
+
+function renderRound1(config, surfaceColor, textColor, primaryAction, secondaryAction, fontFamily, fontSize) {
+const progress = ((28 - state.values.length) / 14) * 100;
+const remaining = state.values.length - 14;
+
+return `
+<div class="min-h-full w-full flex flex-col p-6" style="background: linear-gradient(135deg, ${primaryAction}10, ${secondaryAction}10);">
+<div class="text-center mb-6 animate-fade-in">
+<p class="text-sm font-medium uppercase tracking-wider mb-2" style="color: ${primaryAction};">Round 1 of 4</p>
+<h2 id="round1-title" class="font-display font-bold mb-3" style="color: ${textColor}; font-size: ${fontSize * 1.75}px; font-family: ${fontFamily}, Georgia, serif;">${config.round1_title || defaultConfig.round1_title}</h2>
+<p class="max-w-md mx-auto" style="color: ${textColor}aa; font-size: ${fontSize}px;">Choose the value that resonates with you the most. Trust your instinct!</p>
+</div>
+
+<div class="w-full max-w-md mx-auto mb-6">
+<div class="flex justify-between text-sm mb-2" style="color: ${textColor}99;">
+<span>${remaining} comparisons left</span>
+<span>${Math.round(progress)}%</span>
+</div>
+<div class="h-2 rounded-full overflow-hidden" style="background: ${textColor}15;">
+<div class="progress-bar h-full rounded-full" style="width: ${progress}%; background: linear-gradient(90deg, ${primaryAction}, ${secondaryAction});"></div>
+</div>
+</div>
+
+<div class="flex-1 flex items-center justify-center">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl w-full">
+${state.currentPair.map((value, idx) => `
+<button onclick="selectValue(${idx})" class="value-card p-8 rounded-2xl text-left transition-all animate-slide-in" style="background: ${surfaceColor}; box-shadow: 0 4px 20px rgba(0,0,0,0.08); animation-delay: ${idx * 0.1}s;">
+<div class="w-12 h-12 rounded-xl mb-4 flex items-center justify-center" style="background: linear-gradient(135deg, ${primaryAction}20, ${secondaryAction}20);">
+<span class="text-2xl">${getValueEmoji(value.name)}</span>
+</div>
+<h3 class="font-display font-semibold mb-2" style="color: ${textColor}; font-size: ${fontSize * 1.5}px; font-family: ${fontFamily}, Georgia, serif;">${value.name}</h3>
+<p style="color: ${textColor}99; font-size: ${fontSize * 0.9}px;">${value.description}</p>
+</button>
+`).join('')}
+</div>
+</div>
+</div>
+`;
+}
+
+function renderRound1End(config, surfaceColor, textColor, primaryAction, secondaryAction, fontFamily, fontSize) {
+return `
+<div class="min-h-full w-full flex items-center justify-center p-6" style="background: linear-gradient(135deg, ${primaryAction}15, ${secondaryAction}15);">
+<div class="max-w-lg w-full text-center animate-fade-in" style="background: ${surfaceColor}; border-radius: 24px; padding: 48px; box-shadow: 0 8px 32px rgba(0,0,0,0.1);">
+<div class="w-16 h-16 mx-auto mb-6 rounded-full flex items-center justify-center" style="background: linear-gradient(135deg, ${primaryAction}20, ${secondaryAction}20);">
+<svg class="w-8 h-8" style="color: ${primaryAction};" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+</svg>
+</div>
+<h2 class="font-display font-bold mb-4" style="color: ${textColor}; font-size: ${fontSize * 1.75}px; font-family: ${fontFamily}, Georgia, serif;">Great Progress!</h2>
+<p class="mb-8" style="color: ${textColor}aa; font-size: ${fontSize * 1.1}px;">You've narrowed it down to ${state.round2Values.length} values. Ready to go deeper?</p>
+<button onclick="startRound2()" class="px-8 py-4 rounded-xl text-white font-semibold transition-all hover:shadow-lg hover:-translate-y-1" style="background: linear-gradient(135deg, ${primaryAction}, ${secondaryAction}); font-size: ${fontSize * 1.1}px;">
+Let's Keep Going →
+</button>
+</div>
+</div>
+`;
+}
+
+function renderRound2(config, surfaceColor, textColor, primaryAction, secondaryAction, fontFamily, fontSize) {
+const currentValue = state.round2Values[state.round2Index];
+const currentRating = state.round2Ratings[currentValue.name] || 5;
+const progress = ((state.round2Index + 1) / state.round2Values.length) * 100;
+
+return `
+<div class="min-h-full w-full flex flex-col p-6" style="background: linear-gradient(135deg, ${primaryAction}10, ${secondaryAction}10);">
+<div class="text-center mb-6 animate-fade-in">
+<p class="text-sm font-medium uppercase tracking-wider mb-2" style="color: ${primaryAction};">Round 2 of 4</p>
+<h2 id="round2-title" class="font-display font-bold mb-3" style="color: ${textColor}; font-size: ${fontSize * 1.75}px; font-family: ${fontFamily}, Georgia, serif;">${config.round2_title || defaultConfig.round2_title}</h2>
+<p class="max-w-lg mx-auto" style="color: ${textColor}aa; font-size: ${fontSize}px;">Think about the values you'd sacrifice for or go the extra mile to live out.</p>
+</div>
+
+<div class="w-full max-w-md mx-auto mb-6">
+<div class="flex justify-between text-sm mb-2" style="color: ${textColor}99;">
+<span>Value ${state.round2Index + 1} of ${state.round2Values.length}</span>
+<span>${Math.round(progress)}%</span>
+</div>
+<div class="h-2 rounded-full overflow-hidden" style="background: ${textColor}15;">
+<div class="progress-bar h-full rounded-full" style="width: ${progress}%; background: linear-gradient(90deg, ${primaryAction}, ${secondaryAction});"></div>
+</div>
+</div>
+
+<div class="flex-1 flex items-center justify-center">
+<div class="max-w-md w-full animate-slide-in" style="background: ${surfaceColor}; border-radius: 24px; padding: 40px; box-shadow: 0 8px 32px rgba(0,0,0,0.1);">
+<div class="text-center mb-8">
+<div class="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center" style="background: linear-gradient(135deg, ${primaryAction}20, ${secondaryAction}20);">
+<span class="text-3xl">${getValueEmoji(currentValue.name)}</span>
+</div>
+<h3 class="font-display font-bold mb-2" style="color: ${textColor}; font-size: ${fontSize * 1.5}px; font-family: ${fontFamily}, Georgia, serif;">${currentValue.name}</h3>
+<p style="color: ${textColor}99; font-size: ${fontSize}px;">${currentValue.description}</p>
+</div>
+
+<div class="mb-6">
+<div class="flex justify-between mb-3 text-sm" style="color: ${textColor}99;">
+<span>Important</span>
+<span>Most Important</span>
+</div>
+<input type="range" min="1" max="10" value="${currentRating}"
+onchange="document.getElementById('rating-display').textContent = this.value"
+class="w-full h-2 rounded-full appearance-none cursor-pointer slider-thumb"
+style="background: linear-gradient(90deg, ${textColor}20, ${primaryAction});"
+id="rating-slider">
+<div class="text-center mt-4">
+<span id="rating-display" class="text-4xl font-bold" style="color: ${primaryAction};">${currentRating}</span>
+<span class="text-lg" style="color: ${textColor}99;">/10</span>
+</div>
+</div>
+
+<button onclick="rateValue(parseInt(document.getElementById('rating-slider').value))" class="w-full py-4 rounded-xl text-white font-semibold transition-all hover:shadow-lg" style="background: linear-gradient(135deg, ${primaryAction}, ${secondaryAction}); font-size: ${fontSize * 1.1}px;">
+${state.round2Index < state.round2Values.length - 1 ? 'Next Value →' : 'Complete Rating'}
+</button>
+</div>
+</div>
+</div>
+`;
+}
+
+function renderRound2End(config, surfaceColor, textColor, primaryAction, secondaryAction, fontFamily, fontSize) {
+return `
+<div class="min-h-full w-full flex items-center justify-center p-6" style="background: linear-gradient(135deg, ${primaryAction}15, ${secondaryAction}15);">
+<div class="max-w-lg w-full text-center animate-fade-in" style="background: ${surfaceColor}; border-radius: 24px; padding: 48px; box-shadow: 0 8px 32px rgba(0,0,0,0.1);">
+<div class="w-16 h-16 mx-auto mb-6 rounded-full flex items-center justify-center" style="background: linear-gradient(135deg, ${primaryAction}20, ${secondaryAction}20);">
+<svg class="w-8 h-8" style="color: ${primaryAction};" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+</svg>
+</div>
+<h2 class="font-display font-bold mb-4" style="color: ${textColor}; font-size: ${fontSize * 1.75}px; font-family: ${fontFamily}, Georgia, serif;">Nice Work!</h2>
+<p class="mb-8" style="color: ${textColor}aa; font-size: ${fontSize * 1.1}px;">You've identified ${state.round3Values.length} high-priority values. Let's narrow it down one more time.</p>
+<button onclick="startRound3()" class="px-8 py-4 rounded-xl text-white font-semibold transition-all hover:shadow-lg hover:-translate-y-1" style="background: linear-gradient(135deg, ${primaryAction}, ${secondaryAction}); font-size: ${fontSize * 1.1}px;">
+Next →
+</button>
+</div>
+</div>
+`;
+}
+
+function renderRound3(config, surfaceColor, textColor, primaryAction, secondaryAction, fontFamily, fontSize) {
+const canProceed = state.round3Selected.length >= 4 && state.round3Selected.length <= 8;
+
+return `
+<div class="min-h-full w-full flex flex-col p-6" style="background: linear-gradient(135deg, ${primaryAction}10, ${secondaryAction}10);">
+<div class="text-center mb-6 animate-fade-in">
+<p class="text-sm font-medium uppercase tracking-wider mb-2" style="color: ${primaryAction};">Round 3 of 4</p>
+<h2 id="round3-title" class="font-display font-bold mb-3" style="color: ${textColor}; font-size: ${fontSize * 1.75}px; font-family: ${fontFamily}, Georgia, serif;">${config.round3_title || defaultConfig.round3_title}</h2>
+<p class="max-w-lg mx-auto" style="color: ${textColor}aa; font-size: ${fontSize}px;">Choose 4-8 values that matter most to you, the ones you want to truly live by.</p>
+</div>
+
+<div class="text-center mb-6">
+<span class="inline-flex items-center px-4 py-2 rounded-full text-sm font-medium" style="background: ${state.round3Selected.length >= 4 ? primaryAction + '20' : textColor + '15'}; color: ${state.round3Selected.length >= 4 ? primaryAction : textColor}99;">
+${state.round3Selected.length} of 4-8 selected
+</span>
+</div>
+
+<div class="flex-1 overflow-auto">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto pb-24">
+${state.round3Values.map((value, idx) => {
+const isSelected = state.round3Selected.includes(value.name);
+return `
+<button onclick="toggleRound3Value('${value.name}')"
+class="value-card p-5 rounded-xl text-left transition-all animate-slide-in ${isSelected ? 'checkbox-selected' : ''}"
+style="background: ${isSelected ? primaryAction + '15' : surfaceColor}; border: 2px solid ${isSelected ? primaryAction : 'transparent'}; animation-delay: ${idx * 0.05}s; box-shadow: 0 2px 12px rgba(0,0,0,0.06);">
+<div class="flex items-start gap-3">
+<div class="w-6 h-6 rounded-md flex-shrink-0 flex items-center justify-center mt-0.5" style="background: ${isSelected ? primaryAction : textColor + '20'};">
+<svg class="w-4 h-4 text-white checkmark" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+</svg>
+</div>
+<div class="flex-1 min-w-0">
+<h4 class="font-semibold mb-1" style="color: ${textColor}; font-size: ${fontSize * 1.1}px;">${value.name}</h4>
+<p class="text-sm leading-snug" style="color: ${textColor}99;">${value.description}</p>
+</div>
+</div>
+</button>
+`;
+}).join('')}
+</div>
+</div>
+
+<div class="fixed bottom-0 left-0 right-0 p-4" style="background: linear-gradient(to top, ${surfaceColor}, ${surfaceColor}ee, transparent);">
+<div class="max-w-md mx-auto">
+<button onclick="finishRound3()"
+${!canProceed ? 'disabled' : ''}
+class="w-full py-4 rounded-xl text-white font-semibold transition-all ${canProceed ? 'hover:shadow-lg' : 'opacity-50 cursor-not-allowed'}"
+style="background: linear-gradient(135deg, ${primaryAction}, ${secondaryAction}); font-size: ${fontSize * 1.1}px;">
+${canProceed ? 'Next →' : `Select ${4 - state.round3Selected.length > 0 ? 4 - state.round3Selected.length + ' more' : 'up to 8'} values`}
+</button>
+</div>
+</div>
+</div>
+`;
+}
+
+function renderRound4(config, surfaceColor, textColor, primaryAction, secondaryAction, fontFamily, fontSize) {
+return `
+<div class="min-h-full w-full flex flex-col p-6" style="background: linear-gradient(135deg, ${primaryAction}15, ${secondaryAction}15);">
+<div class="text-center mb-8 animate-fade-in">
+<p class="text-sm font-medium uppercase tracking-wider mb-2" style="color: ${primaryAction};">Your Results</p>
+<h2 id="round4-title" class="font-display font-bold mb-3" style="color: ${textColor}; font-size: ${fontSize * 2}px; font-family: ${fontFamily}, Georgia, serif;">${config.round4_title || defaultConfig.round4_title}</h2>
+<p class="max-w-lg mx-auto" style="color: ${textColor}aa; font-size: ${fontSize * 1.1}px;">These are the values that guide your life. Save this graphic as a reminder of what matters most!</p>
+</div>
+
+<div class="flex-1 flex items-center justify-center">
+<div class="max-w-3xl w-full animate-slide-in" style="background: ${surfaceColor}; border-radius: 24px; padding: 40px; box-shadow: 0 12px 48px rgba(0,0,0,0.12);">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+${state.finalValues.map((value, idx) => `
+<div class="p-5 rounded-xl transition-all" style="background: linear-gradient(135deg, ${primaryAction}08, ${secondaryAction}08); border: 1px solid ${primaryAction}20; animation-delay: ${idx * 0.1}s;">
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 rounded-xl flex-shrink-0 flex items-center justify-center" style="background: linear-gradient(135deg, ${primaryAction}, ${secondaryAction});">
+<span class="text-xl">${getValueEmoji(value.name)}</span>
+</div>
+<div class="flex-1">
+<h4 class="font-display font-semibold mb-1" style="color: ${textColor}; font-size: ${fontSize * 1.2}px; font-family: ${fontFamily}, Georgia, serif;">${value.name}</h4>
+<p class="text-sm leading-snug" style="color: ${textColor}88;">${value.description}</p>
+</div>
+</div>
+</div>
+`).join('')}
+</div>
+
+<div class="mt-8 pt-6 text-center" style="border-top: 1px solid ${textColor}15;">
+<p class="text-sm mb-4" style="color: ${textColor}99;">📸 Take a screenshot to save your results!</p>
+<button onclick="startAssessment()" class="px-6 py-3 rounded-xl font-medium transition-all hover:shadow-md" style="background: ${textColor}10; color: ${textColor}; font-size: ${fontSize}px;">
+↻ Start Over
+</button>
+</div>
+</div>
+</div>
+</div>
+`;
+}
+
+function getValueEmoji(valueName) {
+const emojis = {
+'Achievement': '🏆',
+'Adventure': '🧭',
+'Beauty': '✨',
+'Community': '🤝',
+'Commitment': '💪',
+'Compassion': '💗',
+'Courage': '🦁',
+'Creativity': '🎨',
+'Discipline': '⚡',
+'Education': '📚',
+'Excellence': '⭐',
+'Faith': '🙏',
+'Family': '👨‍👩‍👧‍👦',
+'Freedom': '🕊️',
+'Generosity': '🎁',
+'Growth': '🌱',
+'Health & Fitness': '💚',
+'Humility': '🌿',
+'Humor': '😄',
+'Integrity': '💎',
+'Leadership': '🎯',
+'Loyalty': '🛡️',
+'Ministry': '🕯️',
+'Purpose': '🧿',
+'Security': '🏠',
+'Service': '🤲',
+'Wealth': '💰',
+'Wisdom': '🦉'
+};
+return emojis[valueName] || '💫';
+}
+
+async function onConfigChange(config) {
+render();
+}
+
+function mapToCapabilities(config) {
+return {
+recolorables: [
+{
+get: () => config.background_color || defaultConfig.background_color,
+set: (value) => { config.background_color = value; window.elementSdk.setConfig({ background_color: value }); }
+},
+{
+get: () => config.surface_color || defaultConfig.surface_color,
+set: (value) => { config.surface_color = value; window.elementSdk.setConfig({ surface_color: value }); }
+},
+{
+get: () => config.text_color || defaultConfig.text_color,
+set: (value) => { config.text_color = value; window.elementSdk.setConfig({ text_color: value }); }
+},
+{
+get: () => config.primary_action || defaultConfig.primary_action,
+set: (value) => { config.primary_action = value; window.elementSdk.setConfig({ primary_action: value }); }
+},
+{
+get: () => config.secondary_action || defaultConfig.secondary_action,
+set: (value) => { config.secondary_action = value; window.elementSdk.setConfig({ secondary_action: value }); }
+}
+],
+borderables: [],
+fontEditable: {
+get: () => config.font_family || defaultConfig.font_family,
+set: (value) => { config.font_family = value; window.elementSdk.setConfig({ font_family: value }); }
+},
+fontSizeable: {
+get: () => config.font_size || defaultConfig.font_size,
+set: (value) => { config.font_size = value; window.elementSdk.setConfig({ font_size: value }); }
+}
+};
+}
+
+function mapToEditPanelValues(config) {
+return new Map([
+['main_title', config.main_title || defaultConfig.main_title],
+['round1_title', config.round1_title || defaultConfig.round1_title],
+['round2_title', config.round2_title || defaultConfig.round2_title],
+['round3_title', config.round3_title || defaultConfig.round3_title],
+['round4_title', config.round4_title || defaultConfig.round4_title]
+]);
+}
+
+if (window.elementSdk) {
+window.elementSdk.init({
+defaultConfig,
+onConfigChange,
+mapToCapabilities,
+mapToEditPanelValues
+});
+}
+
+render();
+</script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9f6481ebc2a07d10',t:'MTc3Nzg2NjI3Mi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
